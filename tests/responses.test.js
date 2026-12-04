@@ -1,7 +1,7 @@
-// Run with: node responses.test.js
+// Run with: node tests/responses.test.js
 // Prints the reply for each sample request and checks some basics.
-const { detectIntent, INTENTS } = require("./intent.js");
-const { buildResponse, RESPONSES } = require("./responses.js");
+const { detectIntent, INTENTS } = require("../web/intent.js");
+const { buildResponse, RESPONSES } = require("../web/responses.js");
 
 const CASES = [
   ["I need to see a doctor", "answer"],

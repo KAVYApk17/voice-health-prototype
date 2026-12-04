@@ -1,0 +1,339 @@
+{
+  "_about": "dev: requests the rules were built and tuned on. held_out: new requests written before any LLM results were seen and never used to tune the rules (the fair comparison).",
+  "dev": [
+    {
+      "text": "I need to see a doctor",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "When is my next appointment?",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "Schedule an appointment",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "Can I book a checkup for next week",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "I'd like to make an appointment with a dermatologist",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "When can I see the doctor?",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "I'm not feeling well",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "Do I have any appointments this week",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "What time is my appointment tomorrow",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "Remind me about my upcoming visit",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "I want to know when my next appointment is",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "Cancel my appointment",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "I need to cancel my appointment on Friday",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "I can't make my appointment tomorrow",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "I need to reschedule my appointment",
+      "expected": "appointment_reschedule"
+    },
+    {
+      "text": "Can I move my appointment to a different day",
+      "expected": "appointment_reschedule"
+    },
+    {
+      "text": "Refill my prescription",
+      "expected": "prescription_refill"
+    },
+    {
+      "text": "I'm running out of my blood pressure pills",
+      "expected": "prescription_refill"
+    },
+    {
+      "text": "Check my prescription status",
+      "expected": "prescription_status"
+    },
+    {
+      "text": "Is my prescription ready?",
+      "expected": "prescription_status"
+    },
+    {
+      "text": "What's the status of my refill",
+      "expected": "prescription_status"
+    },
+    {
+      "text": "Talk to a nurse",
+      "expected": "speak_to_staff"
+    },
+    {
+      "text": "Can I speak to a real person",
+      "expected": "speak_to_staff"
+    },
+    {
+      "text": "I have chest pain",
+      "expected": "emergency"
+    },
+    {
+      "text": "My dad can't breathe",
+      "expected": "emergency"
+    },
+    {
+      "text": "I need to see a doctor, I think I'm having a heart attack",
+      "expected": "emergency"
+    },
+    {
+      "text": "What's the weather like",
+      "expected": "unknown"
+    },
+    {
+      "text": "Hello",
+      "expected": "greeting"
+    },
+    {
+      "text": "i'd like to get in to see someone this week",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "can you get me in with my doctor",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "what appointments do i have coming up",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "am i booked for anything next week",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "i won't be able to make it on tuesday",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "can you push my appointment back an hour",
+      "expected": "appointment_reschedule"
+    },
+    {
+      "text": "my medication is almost gone",
+      "expected": "prescription_refill"
+    },
+    {
+      "text": "i need more of my blood pressure medicine",
+      "expected": "prescription_refill"
+    },
+    {
+      "text": "can i pick up my meds yet",
+      "expected": "prescription_status"
+    },
+    {
+      "text": "re fill my prescription",
+      "expected": "prescription_refill"
+    },
+    {
+      "text": "check my subscription status",
+      "expected": "prescription_status"
+    },
+    {
+      "text": "can you cancel my point meant",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "i need a doctors appointment",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "my chest hurts",
+      "expected": "emergency"
+    },
+    {
+      "text": "i took too many pills",
+      "expected": "emergency"
+    },
+    {
+      "text": "my baby has a fever of 104",
+      "expected": "emergency"
+    },
+    {
+      "text": "i'm having an allergic reaction my throat is swelling",
+      "expected": "emergency"
+    },
+    {
+      "text": "i don't need an appointment anymore",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "i don't want to cancel my appointment",
+      "expected": "unknown"
+    },
+    {
+      "text": "yes please",
+      "expected": "confirm"
+    },
+    {
+      "text": "no thanks",
+      "expected": "deny"
+    },
+    {
+      "text": "thank you, bye",
+      "expected": "thanks"
+    },
+    {
+      "text": "I need to see a dog.",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "I need to see a doctor. Doctor.",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "Need to schedule an appointment?",
+      "expected": "appointment_request"
+    }
+  ],
+  "held_out": [
+    {
+      "text": "my knee's been killing me for a week, can someone take a look at it",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "I'd like to see somebody about a rash on my arm",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "can my son get his vaccinations next week",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "I need to see the dentist",
+      "expected": "appointment_request"
+    },
+    {
+      "text": "what day am I seeing Dr Patel",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "could you tell me when I'm due in next",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "scratch my appointment next week",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "forget the appointment, I'm feeling better",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "I don't think I can come in on Tuesday",
+      "expected": "appointment_cancel"
+    },
+    {
+      "text": "I need to bump my Thursday appointment",
+      "expected": "appointment_reschedule"
+    },
+    {
+      "text": "I'm going to be away that week, can we do another day",
+      "expected": "appointment_reschedule"
+    },
+    {
+      "text": "I'm out of my inhaler",
+      "expected": "prescription_refill"
+    },
+    {
+      "text": "my metformin is about to run out",
+      "expected": "prescription_refill"
+    },
+    {
+      "text": "did the pharmacy get my script yet",
+      "expected": "prescription_status"
+    },
+    {
+      "text": "has my medicine been approved",
+      "expected": "prescription_status"
+    },
+    {
+      "text": "can I get a human on the line",
+      "expected": "speak_to_staff"
+    },
+    {
+      "text": "put me through to the nurse line",
+      "expected": "speak_to_staff"
+    },
+    {
+      "text": "my wife collapsed and isn't responding",
+      "expected": "emergency"
+    },
+    {
+      "text": "I've got crushing pressure in my chest",
+      "expected": "emergency"
+    },
+    {
+      "text": "I'm having thoughts of hurting myself",
+      "expected": "emergency"
+    },
+    {
+      "text": "his lips are turning blue",
+      "expected": "emergency"
+    },
+    {
+      "text": "i cant breath",
+      "expected": "emergency"
+    },
+    {
+      "text": "yeah go for it",
+      "expected": "confirm"
+    },
+    {
+      "text": "nah I'm good",
+      "expected": "deny"
+    },
+    {
+      "text": "cheers, that's everything",
+      "expected": "thanks"
+    },
+    {
+      "text": "good evening",
+      "expected": "greeting"
+    },
+    {
+      "text": "do you take Blue Cross insurance",
+      "expected": "unknown"
+    },
+    {
+      "text": "what's the capital of France",
+      "expected": "unknown"
+    },
+    {
+      "text": "I don't want to reschedule, I just want to know the time",
+      "expected": "appointment_inquiry"
+    },
+    {
+      "text": "no I don't need a refill, I need to know if it's ready",
+      "expected": "prescription_status"
+    }
+  ]
+}

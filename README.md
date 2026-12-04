@@ -1,114 +1,160 @@
 # Voice Health Assistant: prototype
 
-A browser prototype of a voice assistant for a healthcare clinic.
-It listens to a spoken request, works out what the caller wants, and answers out loud.
+A voice assistant prototype for a healthcare clinic. It listens to a spoken request,
+works out what the caller wants, and answers out loud. It can understand requests with
+keyword rules, a free local LLM, or a mix of both.
 
 ```
-microphone → speech recognition → intent recognition → response → text-to-speech
- (Web Speech API)                    (intent.js)         (responses.js)  (Web Speech API)
+microphone → speech recognition → understand the request → choose a reply → speak it
+   (browser, JavaScript)            (Python: rules and/or a local LLM)      (browser)
 ```
+
+## Project layout
+
+```
+voice-health-prototype/
+├── README.md                 ← you are here
+├── server.py                 ← runs the full app with the Python brain
+├── index.html                ← redirects to web/ (keeps the GitHub Pages link working)
+│
+├── web/                      ← what runs in the browser (JavaScript)
+│   ├── index.html            ← the page: mic, transcript, intent, reply, voice, log
+│   ├── intent.js             ← in-browser copy of the rules (used when there's no Python server)
+│   └── responses.js          ← in-browser copy of the replies
+│
+├── assistant/                ← the "brain" (Python)
+│   ├── intent.py             ← rule-based intent recognition
+│   ├── llm_intent.py         ← intent recognition with a local LLM, and the hybrids
+│   └── responses.py          ← the spoken reply for each intent
+│
+├── evaluation/               ← how well does it understand?
+│   ├── test-cases.json       ← 83 test requests with the right answers
+│   ├── compare_llm.py        ← rules vs. LLM vs. hybrids
+│   └── results/              ← saved comparison results
+│
+├── tests/                    ← automated tests
+│   ├── test_intent.py        ← rules give the right intent
+│   ├── test_responses.py     ← replies and multi-turn conversations
+│   ├── test_parity.py        ← the Python and in-browser brains give identical answers
+│   ├── intent.test.js        ← the same checks for the in-browser copy
+│   ├── responses.test.js
+│   └── js_rules_cli.js       ← helper for the parity test
+│
+└── docs/                     ← write-ups
+    ├── TESTING.md            ← test rounds, live microphone tests, what was fixed
+    ├── LLM-COMPARISON.md     ← rules vs. a local LLM: results and what they mean
+    ├── REFLECTION.md         ← answers to the reflection questions
+    └── FINAL-REFLECTION.md   ← how the components interact
+```
+
+**Why is the brain in both Python and JavaScript?** Browsers can only run JavaScript, and the
+public demo on GitHub Pages can only serve files, not run Python. So the page uses the Python
+brain when `server.py` is running, and its in-browser copy otherwise. `tests/test_parity.py`
+checks that both copies give identical answers, so they can't drift apart.
 
 ## Run it
 
-1. Open `index.html` in **Chrome or Edge** on a desktop. Other browsers don't support speech recognition yet.
-2. Click the mic, wait for it to pulse red, and speak, for example "I need to see a doctor".
-3. No microphone? Type in the text box, or click a test phrase.
+**Quick demo (no setup):** https://kavyapk17.github.io/voice-health-prototype/
+Uses the in-browser rules. Open it in Chrome or Edge and allow the microphone.
 
-Tests (needs Node.js):
+**Full app with the Python brain:**
+```
+python server.py
+```
+Then open http://localhost:8000 in Chrome or Edge. Use the **Brain** menu to switch between
+the rules, the rules plus a local LLM, and the in-browser copy.
+
+**Optional: add the free local LLM.** Install [Ollama](https://ollama.com/download), then run
+`ollama pull qwen2.5:3b` once. It runs on your computer: no account, no API key, no cost,
+and nothing the caller says leaves the machine.
+
+## Tests
 
 ```
-node intent.test.js       # 50 requests → expected intent
-node responses.test.js    # 17 replies + 10 multi-turn conversations
+python -m unittest discover tests     # Python brain + parity with the browser copy
+npm test                              # in-browser copy (needs Node.js)
+python evaluation/compare_llm.py      # rules vs. local LLM (needs Ollama, about 7 minutes)
 ```
-
-## Completion criteria
-
-| Criterion | Where it's met |
-|---|---|
-| Functional speech recognition that captures user input | `index.html`: Web Speech API with live (interim) transcript, final transcript, confidence and alternative transcriptions in the log. Tested live in Chrome. Typed input is a fallback. |
-| Intent classification for at least 3 healthcare requests | `intent.js`: **8 healthcare intents**: appointment request, inquiry, cancel and reschedule; prescription refill and status; speak to a nurse; and emergency. Plus 4 conversational ones (yes, no, thanks, greeting). |
-| Appropriate text responses for each intent | `responses.js`: a reply written to be spoken for every intent. Replies repeat back details (day, time, doctor), confirm before acting, ask when unsure, and give a fixed safety message for emergencies. |
-| At least 2 challenges and how they were addressed | [Challenges](#challenges) below. Full test notes are in [TESTING.md](TESTING.md). |
 
 ## How it works
 
-**Intent recognition** (`intent.js`) is rule-based. Each intent has keyword patterns with weights,
-for example "see a doctor" = 4 points towards *Appointment request*. The highest total wins. Below 2 points,
-the result is *Unknown*. Confidence measures how clearly the winner beats the other intents.
-The matched words are shown on screen, so you can see why it chose that intent.
+**Rules** (`assistant/intent.py`): each intent has keyword patterns with weights, for example
+"see a doctor" = 4 points towards *Appointment request*. The highest total wins. It fixes common
+speech-recognition mishearings first ("see a dog" → "see a doctor") and handles negation
+("I don't want to cancel"). Instant, predictable, and easy to explain.
 
-**Responses** (`responses.js`) are short (3–4 sentences at most) and usually end with a question.
-The assistant remembers its last question, so a following "yes" or "no" acts on it.
+**Local LLM** (`assistant/llm_intent.py`): Qwen 2.5 3B, running through Ollama, reads the
+request and picks one of the same intents, with a short reason. It understands phrasing nobody
+wrote a rule for, but it's slower (about 4.4 seconds per request on a laptop without a
+graphics card) and can make mistakes the rules never would.
+
+**Rules-first hybrid** (the default when the LLM is available): the rules answer when they're
+confident; the LLM is only asked when they aren't. Emergency rules always run first and are final.
+
+**Replies** (`assistant/responses.py`): short, written to be spoken, usually ending with a question.
+They repeat back details (day, time, doctor), confirm before cancelling or refilling, ask when
+unsure, offer a member of staff after two misunderstandings in a row, and give a fixed safety
+message for emergencies. The assistant remembers its last question, so "yes" and "no" act on it.
 Appointment and prescription details come from a **demo patient record**, not a real system.
+
+## Rules vs. a local LLM: headline results
+
+On 30 requests that neither approach was tuned on:
+
+| | Rules | Local LLM | Rules-first hybrid |
+|---|---|---|---|
+| Accuracy | 30% | 83% | **83%** |
+| New emergency phrasings caught | 0 of 5 | 5 of 5 | **5 of 5** |
+| False emergencies | 0 | 0 | 0 |
+| Time per request | under 1 ms | about 4.4 s | instant when the rules know it |
+
+On its own, the LLM read "I took too many pills" as a refill request. The rules-first hybrid caught it,
+because the emergency rules always run first.
+
+Full results, the LLM's mistakes and what they mean: [docs/LLM-COMPARISON.md](docs/LLM-COMPARISON.md).
+
+## Completion criteria (original exercise)
+
+| Criterion | Where it's met |
+|---|---|
+| Functional speech recognition that captures user input | `web/index.html`: Web Speech API with live transcript, confidence and alternative transcriptions. Tested live in Chrome. |
+| Intent classification for at least 3 healthcare requests | `assistant/intent.py` (and `web/intent.js`): **8 healthcare intents** plus 4 conversational ones; also an LLM classifier in `assistant/llm_intent.py`. |
+| Appropriate text responses for each intent | `assistant/responses.py` (and `web/responses.js`): a spoken-style reply for every intent. |
+| At least 2 challenges and how they were addressed | [Challenges](#challenges) below; details in [docs/TESTING.md](docs/TESTING.md) and [docs/LLM-COMPARISON.md](docs/LLM-COMPARISON.md). |
 
 ## Challenges
 
 ### 1. Speech recognition output is messy
-
-**Problem.** Real transcripts have no punctuation, may drop the first words, and mishear words.
-For example, "refill" came back as "re fill", "appointment" as "point meant", and "prescription" as "subscription".
-The first live test came back as "to see doctor Manu". Chrome also reported **0% confidence** for that result,
-which looked like a failure.
-
-**What I did.**
-- All text is normalised before matching (lowercase, no punctuation, so "doctor's" becomes "doctors").
-- A small correction list fixes known mishearings before matching.
-- Replies repeat back key details, such as "an appointment with Dr. Manu". If the mic misheard, the caller hears the mistake and can correct it.
-- A confidence of 0 now displays as "not reported" instead of 0%. Chrome uses 0 when it hasn't scored the result.
-- The log keeps the speech engine's alternative transcriptions, to help debug mishearings.
+Transcripts have no punctuation, drop the first words, and mishear words: "refill" came back as
+"re fill", and in live tests "I need to see a doctor" came back as "I need to see a dog" at 100%
+confidence. **What I did:** a correction list fixes known mishearings before matching; replies repeat
+key details back so the caller can catch a mistake; and the speech engine's confidence score isn't
+trusted on its own, since it reported 0% for a correct transcript and 100% for a wrong one.
 
 ### 2. Keywords overlap between intents
-
-**Problem.** Simple keyword matching confused similar requests.
-"I need to cancel my appointment" contains the same words as a booking request ("need", "appointment").
-"I **can't make** my appointment" looked like *making* an appointment.
-"I **don't** need an appointment anymore" offered to book one.
-
-**What I did.**
-- **Weighted scoring:** strong signals like "cancel" outweigh weak ones like "need".
-- **Negation masking:** "don't want to cancel" stops the word "cancel" from counting.
-- Booking verbs are ignored after "can't" or "won't".
-- **Clarify instead of guess:** below 60% confidence, the assistant asks "It sounds like you'd like to cancel an appointment. Is that right?"
+"I need to cancel my appointment" contains the same words as a booking request, "I can't **make**
+my appointment" looked like booking, and "I **don't** need an appointment anymore" offered to book one.
+**What I did:** weighted scoring, negation masking, ignoring booking verbs after "can't", and asking a
+clarifying question when confidence is low.
 
 ### 3. Missing an emergency is the worst failure
+Testing found missed emergencies twice: first 4 of 9 test phrasings, later 5 of 5 new phrasings
+("my wife collapsed and isn't responding"). **What I did:** emergency rules run first and always win,
+with a fixed "call 911" reply; and for phrasing the rules don't know, a local LLM caught all 5. The
+LLM alone, though, read "I took too many pills" as a refill request, which is why the emergency
+rules stay in front of it.
 
-**Problem.** In testing, 4 of 9 emergency phrasings were missed. "My chest hurts", "I took too many pills",
-"my throat is swelling" and "my baby has a fever of 104" got the general help menu.
+### 4. Rules only know what you've shown them
+The rules scored 100% on the 53 requests they were built from and 30% on 30 new ones.
+**What I did:** kept a held-out test set the rules were never tuned on, and added a local LLM for
+requests the rules don't recognise.
 
-**What I did.**
-- The emergency intent is checked first and has the highest weight, so it beats everything else.
-  "I need to see a doctor, I think I'm having a heart attack" is treated as an emergency.
-- The emergency phrase list was expanded and added to the regression tests. 9 of 9 are now caught.
-- The reply is a fixed "call 911 now" message, not a variant. Mentions of suicide get the 988 crisis line.
+## Limitations
 
-### 4. A conversation needs more than one turn
-
-**Problem.** The assistant asks questions ("Should I send the refill request?"), but each request was handled on its own.
-So "yes" got the help menu. And in hands-free mode, the microphone could hear the assistant's own voice.
-
-**What I did.**
-- Each reply records what a "yes" or "no" would mean. The page passes that to the next turn.
-- The mic pauses while the assistant speaks and turns back on afterwards. Clicking the mic interrupts the assistant.
-
-## Limitations and next steps
-
-- Rule-based matching only knows the phrasings it was given. With real call transcripts,
-  a trained classifier (or an LLM with these intents as labels) would cope better.
-  The emergency rules should stay as a safety net that runs first.
-- General clinic questions (opening hours, cost) aren't handled yet. They get the help menu.
-- There is no caller identity check. A real system must verify who is calling before reading out appointments or medications.
+- The LLM is too slow on a laptop processor for a live phone call (about 4.4 s); it would need a
+  graphics card or a hosted model.
+- There is no caller identity check. A real system must verify who is calling before reading out
+  appointments or medications.
 - Patient data is a hard-coded demo record.
-
-See [TESTING.md](TESTING.md) for the full test results and a manual voice-test checklist.
-
-## Files
-
-| File | Purpose |
-|---|---|
-| `index.html` | The page: microphone, transcript, intent, reply, text-to-speech, conversation log |
-| `intent.js` | Intent recognition rules |
-| `responses.js` | Reply templates, demo patient record, yes/no follow-ups |
-| `intent.test.js`, `responses.test.js` | Automated tests |
-| `TESTING.md` | Task 4 test results and findings |
-| `REFLECTION.md` | Answers to the reflection questions |
-| `FINAL-REFLECTION.md` | How the components interact, and what it means for voice AI in healthcare |
+- The browser speech recognition sends audio to the browser vendor, which isn't suitable for real
+  patient data.

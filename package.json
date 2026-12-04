@@ -1,0 +1,9 @@
+{
+  "name": "voice-health-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Voice assistant prototype for a healthcare clinic",
+  "scripts": {
+    "test": "node tests/intent.test.js && node tests/responses.test.js"
+  }
+}

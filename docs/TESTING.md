@@ -7,7 +7,7 @@
   safety-critical symptoms, and tricky or ambiguous phrasing.
 - **Multi-turn conversations** (for example "refill my prescription" → "yes").
 - **In the page** (headless Edge): typed input → intent → reply → log, with no script errors.
-- Automated checks: `node intent.test.js` (50 cases) and `node responses.test.js`
+- Automated checks: `node tests/intent.test.js` (now 53 cases) and `node tests/responses.test.js`
   (reply quality and 10 conversations). All failures found below are now regression cases.
 
 Real microphone input and the spoken voice could not be tested automatically. See the manual checklist at the end.
