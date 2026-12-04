@@ -48,7 +48,8 @@ function extractDetails(text) {
   const timeOfDay = (t.match(/\b(morning|afternoon|evening)\b/) || [])[1];
   const provider = (t.match(/\b(dermatologist|cardiologist|dentist|pediatrician|therapist|specialist|physician|nurse practitioner)\b/) || [])[1];
   // A named doctor ("doctor Manu", "Dr. Smith"). Saying the name back lets the caller catch a mishearing.
-  const named = (t.match(/\b(?:doctor|dr)\.? ([a-z]+)\b/) || [])[1];
+  // Only "dr" takes a full stop: in "see a doctor. Doctor." the full stop ends the sentence.
+  const named = (t.match(/\b(?:doctor|dr\.?) ([a-z]+)\b/) || [])[1];
   const doctorName = named && !NOT_A_NAME.has(named) && !WEEKDAYS.includes(named) ? `Dr. ${cap(named)}` : undefined;
   return {
     day,
@@ -62,7 +63,9 @@ function extractDetails(text) {
 /* Words that can follow "doctor" but aren't names ("see a doctor today"). */
 const NOT_A_NAME = new Set(("a an the my your for about today tomorrow tonight now soon asap please this that next " +
   "on at in to and or but so as is because again appointment appointments visit office who when if " +
-  "morning afternoon evening week").split(" "));
+  "morning afternoon evening week me you him her them it " +
+  // a repeated or corrected word ("doctor doctor", "doctor nurse")
+  "doctor doctors dr nurse physician specialist").split(" "));
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const article = (w) => (/^[aeiou]/.test(w) ? "an" : "a");
@@ -214,6 +217,10 @@ const FOLLOW_UPS = {
     yes: (pick) => answer("appointment_request", extractDetails(""), "", pick),
     no: () => ({ text: "Okay. Is there anything else I can help with?" }),
   },
+  staff: {
+    yes: (pick) => answer("speak_to_staff", extractDetails(""), "", pick),
+    no: () => ({ text: "Okay. Try saying it in a few words, like book an appointment, or refill my prescription." }),
+  },
 };
 
 const LOW_CONFIDENCE = 0.6;
@@ -227,7 +234,8 @@ function answer(id, d, text, pick) {
  * @param intent   result of detectIntent()
  * @param text     the original transcript
  * @param pick     optional variant index (for tests); random if omitted
- * @param context  { pending } from the previous reply, so "yes"/"no" make sense
+ * @param context  { pending, misses } from earlier turns: what "yes"/"no" would answer,
+ *                 and how many replies in a row didn't understand the caller
  * @returns {{ text: string, kind: "answer" | "clarify" | "urgent" | "fallback", pending?: string }}
  */
 function buildResponse(intent, text, pick, context = {}) {
@@ -254,7 +262,17 @@ function buildResponse(intent, text, pick, context = {}) {
       : { text: "Okay. Is there anything else I can help with?", kind: "answer" };
   }
 
-  if (intent.id === "unknown") return { text: RESPONSES.unknown(d, text, pick), kind: "fallback" };
+  if (intent.id === "unknown") {
+    // Second miss in a row: repeating the same menu doesn't help, so offer a person
+    if (context.misses >= 1) {
+      return {
+        text: "Sorry, I'm still having trouble understanding. Would you like me to connect you with a member of staff?",
+        kind: "fallback",
+        pending: "staff",
+      };
+    }
+    return { text: RESPONSES.unknown(d, text, pick), kind: "fallback" };
+  }
   if (intent.id === "greeting" || intent.id === "thanks") return { text: RESPONSES[intent.id](d, text, pick), kind: "answer" };
 
   if (intent.confidence < LOW_CONFIDENCE) {

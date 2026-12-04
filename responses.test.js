@@ -53,10 +53,19 @@ const CONVERSATIONS = [
   [["is there anything available on monday", "yes"], /appointments on Monday/],
   [["yes"], /not sure what you're saying yes to/],
   [["Refill my prescription", "When is my next appointment", "no"], /anything else/], // topic changed: "no" applies to the latest question
+  // Not understood twice in a row: offer a person instead of repeating the menu
+  [["what's the weather", "how about tomorrow"], /connect you with a member of staff/],
+  [["what's the weather", "how about tomorrow", "yes"], /connecting you with a nurse/],
+  [["what's the weather", "refill my prescription", "hmm"], /I can help you book/], // a success resets the count
 ];
 for (const [turns, expected] of CONVERSATIONS) {
-  let pending = null, r;
-  for (const t of turns) { r = buildResponse(detectIntent(t), t, 0, { pending }); pending = r.pending || null; }
+  let pending = null, misses = 0, r;
+  for (const t of turns) {
+    const intent = detectIntent(t);
+    r = buildResponse(intent, t, 0, { pending, misses });
+    pending = r.pending || null;
+    misses = intent.id === "unknown" ? misses + 1 : 0;
+  }
   console.log(`
 ${turns.map((t) => `"${t}"`).join(" -> ")}
    -> ${r.text}`);
@@ -69,8 +78,9 @@ check(/911/.test(buildResponse(detectIntent("I have chest pain"), "I have chest 
 const say = (t) => buildResponse(detectIntent(t), t, 0).text;
 check(/with Dr\. Manu\b/.test(say("to see doctor Manu")), "should repeat back Dr. Manu");
 check(/with Dr\. Smith on Friday/.test(say("can I see Dr. Smith on Friday")), "should repeat back Dr. Smith");
-for (const t of ["I need to see a doctor now", "I need to see the doctor about my knee", "book a doctor's appointment"]) {
-  check(!/Dr\. (Now|About|Appointment)/.test(say(t)), `"${t}" should not invent a doctor's name`);
+for (const t of ["I need to see a doctor now", "I need to see the doctor about my knee", "book a doctor's appointment",
+  "I need to see a doctor. Doctor."]) { // live mic test 2 produced "Dr. Doctor"
+  check(!/Dr\. (Now|About|Appointment|Doctor)/.test(say(t)), `"${t}" should not invent a doctor's name`);
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");

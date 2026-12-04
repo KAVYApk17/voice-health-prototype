@@ -55,6 +55,19 @@ recognised as *Appointment request*.
 | The reply ignored the doctor's name | Named doctors are now repeated back ("…an appointment with Dr. Manu"). If the name was misheard, the caller can correct it. Words like "now", "today" and "about" after "doctor" are not treated as names. |
 | The start of the sentence may be missing ("I need…") | Speech recognition only captures audio once the mic is live. Wait for the red pulsing mic before speaking. |
 
+### Live test 2
+
+| Transcript (as Chrome heard it) | What happened | Change |
+|---|---|---|
+| "I need to see a **dog**." (twice) | Misheard "doctor", **reported at 100% confidence**. Got the help menu both times. | "See a dog / doc" is now read as "see a doctor". It's a clinic, so that's by far the likeliest meaning. |
+| Same request failed twice in a row | The same menu again doesn't help a caller who's already struggling | On a second miss in a row, the assistant offers a member of staff, and "yes" connects them |
+| "I need to see a doctor. **Doctor.**" | The reply said "an appointment with **Dr. Doctor**". The full stop after "doctor" was read as "Dr." | Only "Dr" can take a full stop, and words like "doctor" and "nurse" are never treated as names |
+| "Need to schedule an appointment?" | Worked, even with "I" dropped and a question mark added | None needed |
+
+**Lesson:** this time Chrome reported 100% confidence for a wrong transcript. In the first test, it reported 0% for a correct one.
+Speech confidence alone can't decide whether to trust a transcript. The system has to check what it understood
+(intent confidence, saying details back, clarifying questions) and escalate to a person when it keeps failing.
+
 ## Known gaps (not fixed)
 
 - **General clinic questions** (opening hours, cost, doctor's name, sick notes) get the help menu. Next step: add a "clinic info" intent with an FAQ.

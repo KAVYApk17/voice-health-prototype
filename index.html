@@ -211,11 +211,13 @@ function escapeHtml(s) {
    Transcript handling: speech -> intent (Task 2) -> reply (Task 3)
 ------------------------------------------------------------------ */
 let pending = null; // what a "yes"/"no" would answer, from the last reply
+let misses = 0;      // replies in a row that didn't understand the caller
 
 function onFinalTranscript(text, confidence, alternatives) {
   const intent = detectIntent(text);
-  const reply = buildResponse(intent, text, undefined, { pending });
+  const reply = buildResponse(intent, text, undefined, { pending, misses });
   pending = reply.pending || null;
+  misses = intent.id === "unknown" ? misses + 1 : 0;
   showIntent(intent);
   showReply(reply);
   addToLog(text, confidence, alternatives, intent, reply);
@@ -312,6 +314,7 @@ $("clear").onclick = () => {
   $("intent").innerHTML = `<span class="empty">Say or type a request to see its intent.</span>`;
   $("reply").innerHTML = `<span class="empty">The assistant's answer will appear here.</span>`;
   pending = null;
+  misses = 0;
   stopSpeaking();
 };
 

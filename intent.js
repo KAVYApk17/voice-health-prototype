@@ -140,6 +140,9 @@ const ASR_FIXES = [
   [/\bappoint ments?\b/g, "appointment"],
   [/\bre fill/g, "refill"],
   [/\b(sub|per|pre )scription/g, "prescription"],
+  // Live test: "I need to see a doctor" was heard as "see a dog" (at 100% confidence).
+  // In a clinic, seeing a "dog" or "doc" means a doctor.
+  [/\bsee (a|the|my) (dog|doc|docker)\b/g, "see $1 doctor"],
 ];
 
 /* Mask negated verbs so they don't trigger rules:

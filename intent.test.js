@@ -69,6 +69,10 @@ const CASES = [
   ["yes please", "confirm"],
   ["no thanks", "deny"],
   ["thank you, bye", "thanks"],
+  // Live mic test 2: exact transcripts from Chrome
+  ["I need to see a dog.", "appointment_request"],
+  ["I need to see a doctor. Doctor.", "appointment_request"],
+  ["Need to schedule an appointment?", "appointment_request"],
 ];
 
 let failed = 0;
